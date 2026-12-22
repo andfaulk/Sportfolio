@@ -1,45 +1,91 @@
 class_name SportPanel
 extends PanelContainer
-## Right-hand panel: everything about the selected sport. Built once per
-## sport selection, refreshed ~10 times a second.
+## Slide-out panel for the selected sport. Kept short on purpose (dev note:
+## "too many words, too many sections"): a section only appears once its
+## feature is unlocked, and each section is one or two lines plus a button.
+## Details live in tooltips. Rebuilt when you switch sport or unlock something.
 
 signal request_retire(sport_id: String)
+signal request_shop(tab: String)
+signal request_close
+
+const SKILL_COL := Color("#4dd0e1")
 
 var sport_id := "baseball"
-var buy_count := 1
 
 var _tabs: HBoxContainer
 var _tab_buttons: Dictionary = {}
 var _body: VBoxContainer
 var _refs: Dictionary = {}
-var _rows: Array = []      # {kind, item, name, btn}
+var _layout_key := ""     # what the current layout was built for; rebuild when it changes
 
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(440, 0)
 	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 8)
+	outer.add_theme_constant_override("separation", 10)
 	add_child(outer)
 	_tabs = HBoxContainer.new()
 	outer.add_child(_tabs)
-	for s in Game.defs.sports:
-		var b := UiKit.button(s.name, select.bind(s.id))
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.toggle_mode = true
-		_tabs.add_child(b)
-		_tab_buttons[s.id] = b
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	outer.add_child(scroll)
 	_body = VBoxContainer.new()
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_theme_constant_override("separation", 8)
+	_body.add_theme_constant_override("separation", 10)
 	scroll.add_child(_body)
-	Game.state.sport_unlocked.connect(func(_sid): _build())
-	Game.state.retired.connect(func(_a, _b, _c): _build())
+	Game.state.retired.connect(func(_a, _b, _c): _rebuild())
 	Game.state.match_played.connect(_on_match)
-	select(sport_id)
+	_rebuild()
+
+
+## Features, owned sports and cores decide the layout. Any change rebuilds it.
+func _current_key() -> String:
+	var st := Game.state
+	var owned := []
+	for s in Game.defs.sports:
+		if st.sports[s.id].unlocked:
+			owned.append(s.id)
+	return "%s|%s|%d|%s" % [",".join(st.features.keys()), ",".join(owned), st.slots_owned(), ",".join(st.tracks())]
+
+
+func _show_practice_tab() -> bool:
+	return Game.state.slots_owned() > 0 and Game.state.tracks().size() > 1
+
+
+func _rebuild() -> void:
+	_layout_key = _current_key()
+	if sport_id == "practice" and not _show_practice_tab():
+		sport_id = "baseball"
+	_build_tabs()
+	_build()
+
+
+## One tab per sport you own, plus Practice once there's a choice to make.
+func _build_tabs() -> void:
+	for c in _tabs.get_children():
+		c.queue_free()
+	_tab_buttons.clear()
+	var ids := []
+	for s in Game.defs.sports:
+		if Game.state.sports[s.id].unlocked:
+			ids.append([s.id, s.name])
+	if _show_practice_tab():
+		ids.append(["practice", "Practice"])
+	for pair in ids:
+		var b := UiKit.button(pair[1], select.bind(pair[0]))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_text = true
+		b.custom_minimum_size.x = 60
+		b.toggle_mode = true
+		b.button_pressed = pair[0] == sport_id
+		_tabs.add_child(b)
+		_tab_buttons[pair[0]] = b
+	var x := UiKit.button("×", func(): request_close.emit(), "")
+	x.tooltip_text = "Hide the panel (Tab or Esc)"
+	x.custom_minimum_size.x = 34
+	_tabs.add_child(x)
 
 
 func select(sid: String) -> void:
@@ -56,135 +102,60 @@ func _build() -> void:
 	for c in _body.get_children():
 		c.queue_free()
 	_refs.clear()
-	_rows.clear()
+	if sport_id == "practice":
+		_build_practice()
+		return
 	var st := Game.state
 	var s: Dictionary = Game.defs.sport_by_id[sport_id]
-	var sp: Dictionary = st.sports[sport_id]
-
-	var header := HBoxContainer.new()
-	var icon := TextureRect.new()
-	icon.custom_minimum_size = Vector2(40, 40)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.texture = Art.tex("icon_%s" % sport_id)
-	if icon.texture != null:
-		header.add_child(icon)
-	var title := VBoxContainer.new()
-	title.add_child(UiKit.label(s.name, 24))
-	title.add_child(UiKit.label("Tier %d  ·  pool %s fans  ·  $%s per fan" % [s.tier, Num.fmt(s.pool), Num.fmt(s.spend)], 12, UiKit.TEXT_DIM))
-	header.add_child(title)
-	_body.add_child(header)
-	_body.add_child(UiKit.label(s.blurb, 13, UiKit.TEXT_DIM))
-
-	if not sp.unlocked:
-		_build_locked(s)
+	if not st.sports[sport_id].unlocked:
+		_body.add_child(UiKit.label(s.name, 24))
+		_body.add_child(UiKit.button("Buy %s in the Shop" % s.name, func(): request_shop.emit("sports"), "open"))
 		return
+	_body.add_child(UiKit.label(s.name, 24))
 
-	# --- Skill / practice
 	var skill := UiKit.section("Skill")
-	_refs.skill = UiKit.label()
+	_refs.skill = UiKit.label("", 16)
 	skill.add_child(_refs.skill)
-	_refs.skill_bar = UiKit.bar(Color("#3498db"))
+	_refs.skill_bar = UiKit.bar(SKILL_COL)
 	skill.add_child(_refs.skill_bar)
-	_refs.practice = UiKit.button("", _toggle_practice)
-	skill.add_child(_refs.practice)
 	_body.add_child(skill)
 
-	# --- Venue
-	var venue := UiKit.section("Venue")
-	_refs.venue = UiKit.label()
-	venue.add_child(_refs.venue)
-	_refs.climb = UiKit.button("", _on_climb)
-	venue.add_child(_refs.climb)
-	_body.add_child(venue)
+	if st.has("games"):
+		var games := UiKit.section("Games")
+		_refs.match = UiKit.label("", 15)
+		games.add_child(_refs.match)
+		_refs.match_bar = UiKit.bar(UiKit.ACCENT, 8)
+		games.add_child(_refs.match_bar)
+		_refs.play = UiKit.button("", _on_play, "whistle")
+		_refs.play.custom_minimum_size = Vector2(0, 40)
+		games.add_child(_refs.play)
+		_body.add_child(games)
 
-	# --- Matches
-	var matches := UiKit.section("Matches")
-	_refs.match = UiKit.label()
-	matches.add_child(_refs.match)
-	_refs.match_bar = UiKit.bar(UiKit.ACCENT, 8)
-	matches.add_child(_refs.match_bar)
-	_body.add_child(matches)
+	if st.has("venues"):
+		var venue := UiKit.section("Venue")
+		_refs.venue = UiKit.label("", 15)
+		venue.add_child(_refs.venue)
+		_refs.climb = UiKit.button("", _on_climb)
+		venue.add_child(_refs.climb)
+		_body.add_child(venue)
 
-	# --- Fans
-	var fans := UiKit.section("Fans")
-	_refs.casual = UiKit.label()
-	fans.add_child(_refs.casual)
-	_refs.casual_bar = UiKit.bar(Color("#9b59b6"), 8)
-	fans.add_child(_refs.casual_bar)
-	_refs.diehard = UiKit.label()
-	fans.add_child(_refs.diehard)
-	_refs.diehard_bar = UiKit.bar(Color("#e67e22"), 8)
-	fans.add_child(_refs.diehard_bar)
-	_refs.income = UiKit.label("", 16, UiKit.GOOD)
-	fans.add_child(_refs.income)
-	_body.add_child(fans)
+	if st.has("money"):
+		var fans := UiKit.section("Fans")
+		_refs.fans = UiKit.label("", 15)
+		fans.add_child(_refs.fans)
+		_refs.fans_bar = UiKit.bar(Color("#9b59b6"), 8)
+		fans.add_child(_refs.fans_bar)
+		_body.add_child(fans)
+		_refs.parts = UiKit.button("", func(): request_shop.emit(sport_id), "open")
+		_body.add_child(_refs.parts)
 
-	# --- Equipment
-	var equip := UiKit.section("Equipment")
-	var amt := HBoxContainer.new()
-	amt.add_child(UiKit.label("Buy:", 13, UiKit.TEXT_DIM))
-	for n in [1, 10, -1]:
-		var b := UiKit.button("Max" if n < 0 else "x%d" % n, _set_buy_count.bind(n))
-		b.toggle_mode = true
-		b.button_pressed = buy_count == n
-		amt.add_child(b)
-	equip.add_child(amt)
-	for item in Game.defs.equipment.get(sport_id, []):
-		equip.add_child(_item_row("equip", item))
-	_body.add_child(equip)
-
-	# --- Retirement
-	var ret := UiKit.section("Retirement")
-	ret.add_child(UiKit.label("Retire to reset this sport's skill, venue and equipment. You keep your diehard fans (they sulk for a while) and some casual fans. You earn Legacy points for the Legacy Tree, and you can choose a new sport to specialize in, which opens its branch.", 12, UiKit.TEXT_DIM))
-	_refs.retire = UiKit.button("", func(): request_retire.emit(sport_id), "open")
-	ret.add_child(_refs.retire)
-	_refs.legacy = UiKit.label("", 12, UiKit.TEXT_DIM)
-	ret.add_child(_refs.legacy)
-	_body.add_child(ret)
+	if st.has("firmware"):
+		var fw := UiKit.section("Firmware")
+		_refs.retire = UiKit.button("", func(): request_retire.emit(sport_id), "open")
+		_refs.retire.tooltip_text = "Wipes this sport's skill, venue and parts for Firmware points.\nKeeps your money, other sports and most fans."
+		fw.add_child(_refs.retire)
+		_body.add_child(fw)
 	refresh()
-
-
-func _build_locked(s: Dictionary) -> void:
-	var box := UiKit.section("Locked")
-	var cost := Game.state.unlock_cost(s.id)
-	box.add_child(UiKit.label("Buy the equipment and the yard space to start playing %s." % s.name, 14))
-	box.add_child(UiKit.label("Or retire from another sport and choose to specialize in %s: its Legacy Tree branch opens and you get %s free." % [s.name, s.name], 12, UiKit.TEXT_DIM))
-	var b := UiKit.button("Unlock %s for %s" % [s.name, Num.money(cost)], func() -> Variant:
-		if not Game.state.unlock_sport(s.id):
-			return false
-		_build.call_deferred()
-		return "-%s" % Num.money(cost), "unlock")
-	b.custom_minimum_size = Vector2(0, 44)
-	_refs.unlock = b
-	_refs.unlock_cost = cost
-	box.add_child(b)
-	_body.add_child(box)
-	refresh()
-
-
-func _item_row(kind: String, item: Dictionary) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var name_l := UiKit.label("", 14)
-	info.add_child(name_l)
-	info.add_child(UiKit.label(item.desc, 12, UiKit.TEXT_DIM))
-	row.add_child(info)
-	var btn := UiKit.button("", func() -> Variant:
-		var st := Game.state
-		var before := st.money
-		var lvl := int(st.sports[sport_id].equipment.get(item.id, 0))
-		if not st.buy_equipment(sport_id, item.id, buy_count):
-			return false
-		Juice.pop(name_l, 0.15)
-		refresh()
-		var gained := int(st.sports[sport_id].equipment.get(item.id, 0)) - lvl
-		return "+%d Lv  -%s" % [gained, Num.money(before - st.money)], "buy")
-	btn.custom_minimum_size = Vector2(110, 0)
-	row.add_child(btn)
-	_rows.append({"kind": kind, "item": item, "name": name_l, "btn": btn})
-	return row
 
 
 func _on_climb() -> Variant:
@@ -194,93 +165,134 @@ func _on_climb() -> Variant:
 	return "Welcome to the %s!" % Game.defs.venue(Game.state.sports[sport_id].venue).name
 
 
-func _set_buy_count(n: int) -> void:
-	buy_count = n
-	_build()
-
-
-func _toggle_practice() -> void:
-	var st := Game.state
-	var idx := st.slot_assign.find(sport_id)
-	if idx != -1:
-		st.slot_assign[idx] = ""
-	else:
-		st.practice_sport(sport_id)
+func _on_play() -> Variant:
+	if not Game.state.start_match(sport_id):
+		return false
 	refresh()
+	return "Play ball!"
+
+
+# ===========================================================================
+# Practice tab: choose which sports the processor cores train
+# ===========================================================================
+
+func _build_practice() -> void:
+	_body.add_child(UiKit.label("Practice", 24))
+	_refs.slots = UiKit.label("", 16, UiKit.ACCENT)
+	_body.add_child(_refs.slots)
+	_refs.prac_rows = []
+	for id in Game.state.tracks():
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 3)
+		var btn := UiKit.button("", _toggle_practice.bind(id))
+		btn.toggle_mode = true
+		btn.custom_minimum_size = Vector2(0, 40)
+		box.add_child(btn)
+		var bar := UiKit.bar(SKILL_COL, 8)
+		box.add_child(bar)
+		_body.add_child(box)
+		_refs.prac_rows.append({"sid": id, "box": box, "btn": btn, "bar": bar})
+	refresh()
+
+
+func _toggle_practice(sid: String) -> Variant:
+	var st := Game.state
+	var r := st.toggle_core(sid)
+	if r == "busy":
+		st.notify.emit("All cores are busy. Turn one off first, or buy another core.", "info")
+		return false
+	refresh()
+	return "Practicing!" if r == "on" else "Stopped"
+
+
+func _refresh_practice() -> void:
+	var st := Game.state
+	var used := st.slots_owned() - st.slot_assign.count("")
+	_refs.slots.text = "Cores in use: %d / %d" % [used, st.slots_owned()]
+	for r in _refs.prac_rows:
+		var sid: String = r.sid
+		var on := st.slot_assign.has(sid)
+		var name := st.track_name(sid)
+		r.btn.button_pressed = on
+		r.btn.text = "%s  ·  Lv %d  ·  %s" % [name, st.skill(sid), ("+%s bits/s ✓" % Num.fmt(st.reps_rate(sid))) if on else "off"]
+		r.bar.value = st.skill_progress(sid)
+		r.box.modulate.a = 1.0 if on else 0.55
 
 
 func refresh() -> void:
 	if not is_inside_tree():
 		return
+	if _current_key() != _layout_key:
+		_rebuild()
+		Juice.appear(_body, 0.95)
+		return
 	var st := Game.state
-	var sp: Dictionary = st.sports[sport_id]
-	if _refs.has("unlock"):
-		_refs.unlock.disabled = st.money < _refs.unlock_cost
+	if sport_id == "practice":
+		if _refs.has("prac_rows"):
+			_refresh_practice()
 		return
 	if not _refs.has("skill"):
 		return
-	var s: Dictionary = Game.defs.sport_by_id[sport_id]
+	var sp: Dictionary = st.sports[sport_id]
 	var lvl := st.skill(sport_id)
 	var rate := st.reps_rate(sport_id)
-	_refs.skill.text = "Level %d   ·   %s %s   ·   +%s/s" % [lvl, Num.fmt(sp.reps), s.rep_noun, Num.fmt(rate)]
+	_refs.skill.text = "Level %d   ·   %s / %s bits%s" % [lvl, Num.fmt(sp.reps), Num.fmt(GameState.reps_for_level(lvl + 1)),
+		("   ·   +%s/s" % Num.fmt(rate)) if rate > 0.0 else ""]
 	_refs.skill_bar.value = st.skill_progress(sport_id)
-	var practicing := st.slot_assign.has(sport_id)
-	if practicing:
-		_refs.practice.text = "Practicing (uses 1 of %d slots) - click to stop" % st.slots_owned()
-	elif st.slot_assign.has(""):
-		_refs.practice.text = "Start practicing (%d free slot%s)" % [st.slot_assign.count(""), "" if st.slot_assign.count("") == 1 else "s"]
-	else:
-		_refs.practice.text = "Practice here instead of %s" % Game.defs.sport_by_id[st.slot_assign[0]].name
 
-	var v: Dictionary = Game.defs.venue(sp.venue)
-	_refs.venue.text = "%s  ·  you can reach %s of %s fans" % [v.name, Num.pct(v.reach), s.name]
-	if sp.venue >= Game.defs.max_venue():
-		_refs.climb.text = "Top venue reached"
-		_refs.climb.disabled = true
-	else:
-		var nv: Dictionary = Game.defs.venue(sp.venue + 1)
-		var req := st.venue_skill_req(sport_id)
-		_refs.climb.text = "Climb to %s  ·  Skill %d%s  ·  %s" % [nv.name, req, " ✓" if lvl >= req else " ✗", Num.money(st.venue_cost(sport_id))]
-		_refs.climb.disabled = not st.can_climb(sport_id)
-
-	_refs.match.text = "Win chance %s  ·  match every %.1fs  ·  %s fans per win\nRecent: %s" % [
-		Num.pct(st.win_chance(sport_id)), st.match_time(sport_id), Num.fmt(st.fans_per_win(sport_id)), sp.results if sp.results != "" else "-"]
-	_refs.match_bar.value = sp.match_timer / st.match_time(sport_id)
-
-	var ccap := st.casual_cap(sport_id)
-	var dcap := st.diehard_cap(sport_id)
-	_refs.casual.text = "Casual  %s / %s" % [Num.fmt(sp.casual), Num.fmt(ccap)]
-	_refs.casual_bar.value = minf(1.0, sp.casual / ccap)
-	var sulk := "" if sp.diehard_spend >= 1.0 else "  (sulking: spend %s)" % Num.pct(sp.diehard_spend)
-	_refs.diehard.text = "Diehard  %s / %s%s" % [Num.fmt(sp.diehard), Num.fmt(dcap), sulk]
-	_refs.diehard_bar.value = minf(1.0, sp.diehard / dcap)
-	_refs.income.text = "Income  %s/s" % Num.money(st.income(sport_id))
-
-	if st.can_retire(sport_id):
-		_refs.retire.text = "Retire from %s  ·  +%d Legacy points" % [s.name, st.legacy_preview(sport_id)]
-		_refs.retire.disabled = false
-	else:
-		_refs.retire.text = "Reach %s to retire" % Game.defs.venue(GameState.RETIRE_MIN_VENUE).name
-		_refs.retire.disabled = true
-	_refs.legacy.text = "Retired %d times  ·  %d Legacy points earned from %s" % [sp.times_retired, sp.legacy_earned, s.name]
-
-	for r in _rows:
-		var item: Dictionary = r.item
-		var lvl_i := int(sp.equipment.get(item.id, 0))
-		var b := GameState.bulk(item, lvl_i, float(s.cost_scale), buy_count, st.money)
-		r.name.text = "%s  (Lv %d)" % [item.name, lvl_i]
-		if lvl_i >= GameDefs.item_max(item):
-			r.btn.text = "MAX"
-			r.btn.disabled = true
+	if _refs.has("match"):
+		_refs.match.text = "Win chance %s   ·   %s" % [Num.pct(st.win_chance(sport_id)), sp.results if sp.results != "" else "no games yet"]
+		_refs.match_bar.value = sp.match_timer / st.match_time(sport_id)
+		var prize := "Win: +%s fans" % Num.fmt(st.fans_per_win(sport_id))
+		if st.has("money"):
+			prize += ", +%s" % Num.money(st.win_purse(sport_id))
+		_refs.play.tooltip_text = prize
+		if st.has_league():
+			_refs.play.text = "League games play on their own"
+			_refs.play.disabled = true
+		elif sp.playing:
+			_refs.play.text = "Game in progress..."
+			_refs.play.disabled = true
 		else:
-			var n: int = maxi(1, b.n)
-			r.btn.text = "%s%s" % ["x%d  " % n if n > 1 else "", Num.money(b.cost)]
-			r.btn.disabled = b.n == 0 or b.cost > st.money
+			_refs.play.text = "Play a pickup game"
+			_refs.play.disabled = false
+
+	if _refs.has("venue"):
+		var v: Dictionary = Game.defs.venue(sp.venue)
+		_refs.venue.text = v.name
+		if sp.venue >= Game.defs.max_venue():
+			_refs.climb.text = "Top venue reached"
+			_refs.climb.disabled = true
+		else:
+			var nv: Dictionary = Game.defs.venue(sp.venue + 1)
+			var req := st.venue_skill_req(sport_id)
+			_refs.climb.text = "Climb to %s  ·  Skill %d%s  ·  %s" % [nv.name, req, " ✓" if lvl >= req else "", Num.money(st.venue_cost(sport_id))]
+			_refs.climb.disabled = not st.can_climb(sport_id)
+
+	if _refs.has("fans"):
+		var fans: float = sp.casual + sp.diehard
+		var cap := st.casual_cap(sport_id) + st.diehard_cap(sport_id)
+		_refs.fans.text = "%s fans   ·   %s/s" % [Num.fmt(fans), Num.money(st.income(sport_id))]
+		_refs.fans_bar.value = minf(1.0, fans / cap)
+		_refs.fans.tooltip_text = "%s diehard fans%s" % [Num.fmt(sp.diehard), "" if sp.diehard_spend >= 1.0 else " (sulking: spend %s)" % Num.pct(sp.diehard_spend)]
+		var owned := 0
+		for item in Game.defs.equipment.get(sport_id, []):
+			owned += int(sp.equipment.get(item.id, 0))
+		_refs.parts.text = "Robot parts (%d)  ·  Shop" % owned
+
+	if _refs.has("retire"):
+		var v: String = "v%d.0" % (sp.times_retired + 1)
+		if st.can_retire(sport_id):
+			_refs.retire.text = "Upgrade firmware %s  ·  +%d FP" % [v, st.legacy_preview(sport_id)]
+			_refs.retire.disabled = false
+		else:
+			_refs.retire.text = "Firmware %s  ·  upgrade at %s" % [v, Game.defs.venue(GameState.RETIRE_MIN_VENUE).name]
+			_refs.retire.disabled = true
 
 
 func _on_match(sid: String, won: bool, _fans: float) -> void:
 	if sid != sport_id or not _refs.has("match"):
 		return
 	Juice.flash(_refs.match, Color(0.8, 1.6, 0.8) if won else Color(1.6, 0.8, 0.8))
-	if won:
-		Juice.pop(_refs.casual, 0.04)
+	if won and _refs.has("fans"):
+		Juice.pop(_refs.fans, 0.04)

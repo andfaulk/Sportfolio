@@ -9,39 +9,37 @@ Every image and sound the game looks for. **Drop a file with the exact name into
 
 Status legend: ⬜ needed · 🟨 placeholder in code · ✅ done
 
-## 1. World: backyard (MVP, highest priority)
+## 1. The lab (home screen, highest priority)
+
+The lab is drawn at screen size (no camera zoom). Activity cards sit along the bottom; keep that strip plain floor.
 
 | Status | Key | Size (px) | What it is |
 | --- | --- | --- | --- |
-| 🟨 | `bg_backyard` | 560×416 | Whole yard background: sky strip at top, back fence, striped lawn. Leave station areas plain grass. |
-| 🟨 | `house` | 130×84 | Family house, top-left of yard. Comedy detail welcome (trophies in window). |
-| 🟨 | `player_idle` | 32×32 | The athlete standing, facing right (flipped in code for left). |
-| 🟨 | `player_walk_0` | 32×32 | Walk frame 1, facing right. |
-| 🟨 | `player_walk_1` | 32×32 | Walk frame 2, facing right. |
-| 🟨 | `scout` | 32×32 | Talent scout: trench coat, clipboard, sunglasses. Random event NPC. |
-| 🟨 | `dog` | 24×20 | Ball Retriever Dog upgrade, facing right. |
-| 🟨 | `ball_baseball` | 8×8 | Loose baseball in the yard (also used in the cage minigame). |
-| 🟨 | `ball_golf` | 8×8 | Loose golf ball. |
+| 🟨 | `bg_lab` | 1280×650 | Whole lab background: back wall with panels and monitors, a window onto a faraway sports field (the dream), cables, floor. Charging pad at center (640, 365). |
+| 🟨 | `robot_idle` | 32×32 | Your robot standing, front view, shown at 4× on its charging pad. Boxy body, visor eye, antenna, red jersey stripe. |
+| 🟨 | `dog` | 24×20 | The stray lab dog (arrives with your first win), facing right. Shown at 3×. |
+| 🟨 | `heart` | 8×8 | Heart that floats up when you pet the dog. |
 
-## 2. Stations (one per sport, plus a locked "for sale" version)
+## 2. Gait Trainer and Vision Lab minigames (screen space)
 
 | Status | Key | Size (px) | What it is |
 | --- | --- | --- | --- |
-| 🟨 | `station_batting_cage` | 120×78 | Batting cage with net, home plate and pitching machine. |
-| 🟨 | `station_batting_cage_locked` | 120×78 | (Baseball starts unlocked; optional.) |
-| 🟨 | `station_putting_green` | 150×92 | Backyard putting green, flag, hole. Slightly sad and homemade. |
-| 🟨 | `station_putting_green_locked` | 150×92 | Roped-off patch of lawn with a "FOR SALE" sign. |
-| 🟨 | `station_curling_sheet` | 320×56 | Backyard curling sheet: ice strip with the house (rings) at the right end, a stone and broom. |
-| 🟨 | `station_curling_sheet_locked` | 320×56 | Tarp over a flat patch, "FOR SALE" sign. |
+| 🟨 | `robot_side` | 32×40 | Robot side view facing right, feet at the bottom center (16, 40). Rotated in code around the feet to show the tilt, so draw it upright. Top-heavy, wobbly-looking. |
+| ⬜ | `minigame_walk_bg` | 600×300 | (Not wired yet) Lab wall and floor for the walking course; the beam, pit and stairs are drawn in code. |
+| ⬜ | `minigame_vision_bg` | 600×320 | (Not wired yet) Camera feed backdrop: dark green grid, a few lab shapes. Scanlines are drawn in code. |
 
 ## 3. Batting cage minigame (screen space, not zoomed)
 
 | Status | Key | Size (px) | What it is |
 | --- | --- | --- | --- |
-| 🟨 | `minigame_batting_bg` | 520×120 | Side view lane: dirt path, grass, net behind. |
-| 🟨 | `pitching_machine` | 32×48 | Side view pitching machine on the left. |
-| 🟨 | `batter_ready` | 48×64 | Batter side view, bat up, ready. |
-| 🟨 | `batter_swing` | 48×64 | Batter mid-swing. |
+The cage is seen from behind the batter, cartoon style: an outfield wall, a little diamond, the pitching machine on the mound, home plate at the bottom.
+
+| Status | Key | Size (px) | What it is |
+| --- | --- | --- | --- |
+| 🟨 | `minigame_batting_bg` | 600×330 | Simulated field from behind home plate: sky, outfield wall, grass, diamond, mound, plate at bottom center (300, 314). |
+| 🟨 | `pitching_machine` | 40×40 | Pitching machine on the mound, facing the camera. Ball comes out at its center. |
+| 🟨 | `robot_back_ready` | 100×120 | Your robot batting right-handed, seen from behind, left of the plate, bat over the back shoulder. Feet at the bottom center. |
+| 🟨 | `robot_back_swing` | 100×120 | Same robot at contact, bat level across the plate pointing toward the pitcher. |
 
 ## 4. UI icons
 
@@ -50,19 +48,19 @@ Status legend: ⬜ needed · 🟨 placeholder in code · ✅ done
 | ⬜ | `icon_baseball` | 40×40 | Sport icon in the panel header. |
 | ⬜ | `icon_golf` | 40×40 | Sport icon. |
 | ⬜ | `icon_curling` | 40×40 | Sport icon. |
-| 🟨 | `tree_background` | any (tiled stretch) | Legacy Tree backdrop: dark, starry or stadium-lights feel. |
+| 🟨 | `tree_background` | any (tiled stretch) | Firmware Tree backdrop: dark, starry or stadium-lights feel. |
 | ⬜ | `tree_reps_mult` | 32×32 | Tree node icon: training / reps. |
 | ⬜ | `tree_money_mult` | 32×32 | Tree node icon: money. |
 | ⬜ | `tree_fans_mult` | 32×32 | Tree node icon: fans. |
 | ⬜ | `tree_win_bonus` | 32×32 | Tree node icon: win chance. |
 | ⬜ | `tree_venue_cost` | 32×32 | Tree node icon: venue discount. |
-| ⬜ | `tree_fade_reduce` | 32×32 | Tree node icon: keep fans on retire. |
+| ⬜ | `tree_fade_reduce` | 32×32 | Tree node icon: keep fans on a firmware upgrade. |
 | ⬜ | `tree_head_start` | 32×32 | Tree node icon: restart higher. |
 | ⬜ | `tree_offline_cap` | 32×32 | Tree node icon: offline time. |
 | ⬜ | `tree_celebrity` | 32×32 | Tree node icon: celebrity bump. |
 | ⬜ | `tree_unlock_cost` | 32×32 | Tree node icon: cheaper sports. |
 | ⬜ | `tree_none` | 32×32 | Rookie (start) node icon. |
-| ⬜ | — | — | Upgrade icons (agent, social media, trainer, retriever, recliner, practice slot), 32×32. Not wired yet; will be added with the upgrade screen redesign. |
+| ⬜ | — | — | Upgrade icons (agent, social media, trainer, charging dock, processor core, gyro, actuators, balance model, lens, prediction), 32×32. Not wired yet; will be added with the upgrade screen redesign. |
 | ⬜ | — | — | Achievement badges, 32×32 each (22 now). Not wired yet. |
 
 ## 5. Steam store and branding (needed before the store page goes live)
@@ -88,7 +86,7 @@ Required by Steam (sizes from Steamworks docs; check them again before upload):
 
 ## 6. Future content (later sports and venues; list grows as sports are added)
 
-Per new sport: `station_<id>`, `station_<id>_locked`, `ball_<id>` (if it has a collectible), `icon_<id>`, one minigame background + 2 athlete poses.
+Per new sport: `icon_<id>`, one minigame background + 2 robot poses.
 Per venue (shared by sport family: field, green, ice, court, track, arena, orbital): background for High School, College, Pro, World Stage scoreboard screens.
 
 ## 7. Sound effects
@@ -104,17 +102,25 @@ Every interaction has a sound hook (design rule: nothing silent). All are option
 | ⬜ | `buy` | Equipment bought |
 | ⬜ | `unlock` | New sport unlocked |
 | ⬜ | `climb` | Venue climb |
-| ⬜ | `retire` | Retirement (big, emotional, crowd applause) |
-| ⬜ | `tree_node` | Legacy Tree node bought |
+| ⬜ | `retire` | Firmware upgrade flashed (big: power-down whir, boot-up chime, crowd applause) |
+| ⬜ | `tree_node` | Firmware Tree node bought |
 | ⬜ | `achievement` | Achievement unlocked |
 | ⬜ | `match_win` / `match_loss` | Each background match (keep very short and quiet) |
-| ⬜ | `scout` | Talked to a talent scout |
-| ⬜ | `pickup` | Collected a loose ball |
-| ⬜ | `practice_golf` / `practice_curling` | Manual practice at a station |
+| ⬜ | `mail` | A talent scout's letter arrived |
+| ⬜ | `scout` | Accepted a scout's offer |
+| ⬜ | `dog_happy` | Petted the dog (happy bark or panting) |
+| ⬜ | `robot_beep` | Clicked the robot in the lab |
+| ⬜ | `step` | Robot takes a step (clanky) |
+| ⬜ | `stumble` | Robot is close to tipping over (servo whine) |
+| ⬜ | `fall` | Faceplant (metal crash) |
+| ⬜ | `checkpoint` | Reached a checkpoint or the finish |
+| ⬜ | `lock_on` | Vision lock-on (targeting beep) |
+| ⬜ | `whistle` | Started a pickup game |
+| ⬜ | `practice_golf` / `practice_curling` | Clicked the putting green / curling sheet card |
 | ⬜ | `pitch` | Pitching machine throws |
 | ⬜ | `swing` | Bat swing |
-| ⬜ | `hit_good` / `hit_perfect` | Base hit / home run crack |
+| ⬜ | `hit_good` / `hit_perfect` / `foul` | Base hit or line drive / home run crack / foul tip |
 | ⬜ | `whiff` / `strike` | Swing and miss / ball passes the zone |
 | ⬜ | `toast_info` / `toast_good` / `toast_gold` | Notification pop-ups |
 
-Music (not wired yet): menu/backyard loop, upbeat "stadium organ" loop, retirement sting.
+Music (not wired yet): lab loop, upbeat "stadium organ" loop, firmware-upgrade sting.

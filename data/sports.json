@@ -14,7 +14,7 @@
 		"color": "#c0392b",
 		"rep_noun": "swings",
 		"manual": "minigame",
-		"blurb": "America's pastime. You have a net, a bucket of balls and a dream."
+		"blurb": "America's pastime, now with more bolts. A batting cage, a pitching machine and a robot with a dream."
 	},
 	{
 		"id": "golf",
@@ -31,7 +31,7 @@
 		"color": "#27ae60",
 		"rep_noun": "putts",
 		"manual": "click",
-		"blurb": "You dug a hole in the lawn. Mom is not thrilled. The fans are."
+		"blurb": "You dug a hole in the lawn and taught a robot to putt. Mom is not thrilled. The fans are."
 	},
 	{
 		"id": "curling",
@@ -48,6 +48,6 @@
 		"color": "#2980b9",
 		"rep_noun": "sweeps",
 		"manual": "click",
-		"blurb": "A backyard curling sheet. The neighbors have questions. The curling world has money."
+		"blurb": "A curling sheet squeezed into the lab and a robot with brooms for arms. The neighbors have questions. The curling world has money."
 	}
 ]

@@ -3,8 +3,8 @@
  "nodes": [
   {
    "id": "rookie",
-   "name": "Rookie",
-   "desc": "Where every legend starts.",
+   "name": "Factory Settings",
+   "desc": "Where every robot starts.",
    "branch": "hub",
    "pos": [
     0,
@@ -20,8 +20,8 @@
   },
   {
    "id": "hub_reps",
-   "name": "Quick Learner",
-   "desc": "+15% reps in every sport.",
+   "name": "Machine Learning",
+   "desc": "+15% bits in every sport.",
    "branch": "hub",
    "pos": [
     -77.9,
@@ -40,7 +40,7 @@
   },
   {
    "id": "hub_money",
-   "name": "Fame Engine",
+   "name": "Viral Algorithm",
    "desc": "+15% money from every sport.",
    "branch": "hub",
    "pos": [
@@ -60,7 +60,7 @@
   },
   {
    "id": "hub_fans",
-   "name": "Crowd Magnet",
+   "name": "Crowd-Pleaser Protocol",
    "desc": "+15% fans from every win.",
    "branch": "hub",
    "pos": [
@@ -80,7 +80,7 @@
   },
   {
    "id": "hub_couch",
-   "name": "Comfy Couch",
+   "name": "Sleep Mode",
    "desc": "+2 hours of offline earnings.",
    "branch": "hub",
    "pos": [
@@ -100,7 +100,7 @@
   },
   {
    "id": "hub_celeb",
-   "name": "Celebrity",
+   "name": "Celebrity Subroutine",
    "desc": "New sports start with double the celebrity bump.",
    "branch": "hub",
    "pos": [
@@ -120,7 +120,7 @@
   },
   {
    "id": "hub_bargain",
-   "name": "Garage Sale Finds",
+   "name": "Spare Parts Bin",
    "desc": "New sports cost 25% less to unlock.",
    "branch": "hub",
    "pos": [
@@ -140,11 +140,11 @@
   },
   {
    "id": "baseball_root",
-   "name": "Cage Rat",
+   "name": "Batting Module",
    "branch": "baseball",
    "sport": "baseball",
    "kind": "root",
-   "desc": "Open the Baseball branch. +25% Baseball reps. Unlocks Baseball if you don't own it yet.",
+   "desc": "Open the Baseball branch. +25% Baseball bits. Unlocks Baseball if you don't own it yet.",
    "pos": [
     -164.5,
     -95.0
@@ -159,11 +159,11 @@
   },
   {
    "id": "baseball_t1",
-   "name": "Batting Practice",
+   "name": "Swing Calibration",
    "branch": "baseball",
    "sport": "baseball",
    "kind": "small",
-   "desc": "+30% Baseball reps.",
+   "desc": "+30% Baseball bits.",
    "pos": [
     -268.8,
     -74.4
@@ -178,7 +178,7 @@
   },
   {
    "id": "baseball_t2",
-   "name": "Film Study",
+   "name": "Pitch Recognition",
    "branch": "baseball",
    "sport": "baseball",
    "kind": "small",
@@ -197,11 +197,11 @@
   },
   {
    "id": "baseball_t3",
-   "name": "Five-Tool Player",
+   "name": "Five-Tool Firmware",
    "branch": "baseball",
    "sport": "baseball",
    "kind": "keystone",
-   "desc": "x2 Baseball reps and +5% win chance.",
+   "desc": "x2 Baseball bits and +5% win chance.",
    "pos": [
     -451.1,
     -98.8
@@ -219,7 +219,7 @@
   },
   {
    "id": "baseball_b1",
-   "name": "Bobblehead Night",
+   "name": "Bobblebot Night",
    "branch": "baseball",
    "sport": "baseball",
    "kind": "small",
@@ -238,7 +238,7 @@
   },
   {
    "id": "baseball_b2",
-   "name": "Fan Club",
+   "name": "Fan Club Server",
    "branch": "baseball",
    "sport": "baseball",
    "kind": "small",
@@ -279,7 +279,7 @@
   },
   {
    "id": "baseball_l1",
-   "name": "Scouting Network",
+   "name": "Scouting Database",
    "branch": "baseball",
    "sport": "baseball",
    "kind": "small",
@@ -300,11 +300,11 @@
   },
   {
    "id": "baseball_l2",
-   "name": "Legacy Fans",
+   "name": "Fan Retention Patch",
    "branch": "baseball",
    "sport": "baseball",
    "kind": "small",
-   "desc": "Half as many Baseball casual fans fade when you retire.",
+   "desc": "Half as many Baseball casual fans fade when you upgrade its firmware.",
    "pos": [
     -346.4,
     -200.0
@@ -319,11 +319,11 @@
   },
   {
    "id": "baseball_l3",
-   "name": "Varsity Letter",
+   "name": "Varsity Boot Image",
    "branch": "baseball",
    "sport": "baseball",
    "kind": "keystone",
-   "desc": "After retiring from Baseball, restart at High School instead of the Backyard.",
+   "desc": "After a Baseball firmware upgrade, restart at High School instead of the Backyard.",
    "pos": [
     -433.0,
     -250.0
@@ -338,11 +338,11 @@
   },
   {
    "id": "golf_root",
-   "name": "Range Regular",
+   "name": "Putting Module",
    "branch": "golf",
    "sport": "golf",
    "kind": "root",
-   "desc": "Open the Golf branch. +25% Golf reps. Unlocks Golf if you don't own it yet.",
+   "desc": "Open the Golf branch. +25% Golf bits. Unlocks Golf if you don't own it yet.",
    "pos": [
     164.5,
     -95.0
@@ -357,11 +357,11 @@
   },
   {
    "id": "golf_t1",
-   "name": "Putting Drills",
+   "name": "Green Reading",
    "branch": "golf",
    "sport": "golf",
    "kind": "small",
-   "desc": "+30% Golf reps.",
+   "desc": "+30% Golf bits.",
    "pos": [
     198.8,
     -195.6
@@ -376,7 +376,7 @@
   },
   {
    "id": "golf_t2",
-   "name": "Caddie Wisdom",
+   "name": "Caddie AI",
    "branch": "golf",
    "sport": "golf",
    "kind": "small",
@@ -395,11 +395,11 @@
   },
   {
    "id": "golf_t3",
-   "name": "Ice in the Veins",
+   "name": "Liquid-Cooled Nerves",
    "branch": "golf",
    "sport": "golf",
    "kind": "keystone",
-   "desc": "x2 Golf reps and +5% win chance.",
+   "desc": "x2 Golf bits and +5% win chance.",
    "pos": [
     311.1,
     -341.2
@@ -502,7 +502,7 @@
    "branch": "golf",
    "sport": "golf",
    "kind": "small",
-   "desc": "Half as many Golf casual fans fade when you retire.",
+   "desc": "Half as many Golf casual fans fade when you upgrade its firmware.",
    "pos": [
     346.4,
     -200.0
@@ -517,11 +517,11 @@
   },
   {
    "id": "golf_l3",
-   "name": "Junior Champion",
+   "name": "Junior Champion Image",
    "branch": "golf",
    "sport": "golf",
    "kind": "keystone",
-   "desc": "After retiring from Golf, restart at High School instead of the Backyard.",
+   "desc": "After a Golf firmware upgrade, restart at High School instead of the Backyard.",
    "pos": [
     433.0,
     -250.0
@@ -536,11 +536,11 @@
   },
   {
    "id": "curling_root",
-   "name": "Hurry Hard",
+   "name": "Sweeping Module",
    "branch": "curling",
    "sport": "curling",
    "kind": "root",
-   "desc": "Open the Curling branch. +25% Curling reps. Unlocks Curling if you don't own it yet.",
+   "desc": "Open the Curling branch. +25% Curling bits. Unlocks Curling if you don't own it yet.",
    "pos": [
     0.0,
     190.0
@@ -555,11 +555,11 @@
   },
   {
    "id": "curling_t1",
-   "name": "Sweeping Cardio",
+   "name": "Sweeper Servos",
    "branch": "curling",
    "sport": "curling",
    "kind": "small",
-   "desc": "+30% Curling reps.",
+   "desc": "+30% Curling bits.",
    "pos": [
     70.0,
     270.0
@@ -574,7 +574,7 @@
   },
   {
    "id": "curling_t2",
-   "name": "Reading the Ice",
+   "name": "Ice Mapping",
    "branch": "curling",
    "sport": "curling",
    "kind": "small",
@@ -597,7 +597,7 @@
    "branch": "curling",
    "sport": "curling",
    "kind": "keystone",
-   "desc": "x2 Curling reps and +5% win chance.",
+   "desc": "x2 Curling bits and +5% win chance.",
    "pos": [
     140.0,
     440.0
@@ -615,7 +615,7 @@
   },
   {
    "id": "curling_b1",
-   "name": "Pants Sponsorship",
+   "name": "Paint Job Sponsorship",
    "branch": "curling",
    "sport": "curling",
    "kind": "small",
@@ -700,7 +700,7 @@
    "branch": "curling",
    "sport": "curling",
    "kind": "small",
-   "desc": "Half as many Curling casual fans fade when you retire.",
+   "desc": "Half as many Curling casual fans fade when you upgrade its firmware.",
    "pos": [
     0.0,
     400.0
@@ -715,11 +715,11 @@
   },
   {
    "id": "curling_l3",
-   "name": "Junior Rink",
+   "name": "Junior Rink Image",
    "branch": "curling",
    "sport": "curling",
    "kind": "keystone",
-   "desc": "After retiring from Curling, restart at High School instead of the Backyard.",
+   "desc": "After a Curling firmware upgrade, restart at High School instead of the Backyard.",
    "pos": [
     0.0,
     500.0
@@ -734,7 +734,7 @@
   },
   {
    "id": "x_bb_golf",
-   "name": "Two-Sport Star",
+   "name": "Dual-Boot",
    "desc": "+50% money from every sport. Needs the Baseball and Golf branches.",
    "branch": "cross",
    "pos": [
@@ -759,7 +759,7 @@
   {
    "id": "x_golf_curl",
    "name": "Country Club Curler",
-   "desc": "+50% reps in every sport. Needs the Golf and Curling branches.",
+   "desc": "+50% bits in every sport. Needs the Golf and Curling branches.",
    "branch": "cross",
    "pos": [
     225.2,

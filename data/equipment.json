@@ -1,27 +1,27 @@
 {
-	"_comment": "Per-sport equipment. Cost = base_cost * sport.cost_scale * growth^level. Effects: reps_flat (+reps/sec while practicing), reps_mult, fans_mult, money_mult, win_bonus (additive win chance), speed (match time x0.93 per level).",
+	"_comment": "Per-sport robot parts (shown as parts in the UI; ids stay 'equipment' for save compatibility). Cost = base_cost * sport.cost_scale * growth^level. Effects: reps_flat (+XP/sec while auto-practicing), reps_mult, fans_mult, money_mult, win_bonus (additive win chance), speed (match time x0.93 per level). unlock_skill: skill level in the sport that unlocks the item; levels are capped at skill - unlock_skill + 1.",
 	"baseball": [
-		{ "id": "gloves",   "name": "Batting Gloves",    "desc": "+1 swing/sec while practicing.",  "base_cost": 12,   "growth": 1.2 , "effect": "reps_flat",  "value": 1 },
-		{ "id": "machine",  "name": "Pitching Machine",  "desc": "+25% swings.",                    "base_cost": 150,  "growth": 1.18, "effect": "reps_mult",  "value": 0.25 },
-		{ "id": "jersey",   "name": "Custom Jersey",     "desc": "+20% fans per win.",              "base_cost": 400,  "growth": 1.2,  "effect": "fans_mult",  "value": 0.2 },
-		{ "id": "hotdog",   "name": "Hot Dog Stand",     "desc": "+25% baseball income.",           "base_cost": 1500, "growth": 1.22, "effect": "money_mult", "value": 0.25 },
-		{ "id": "socks",    "name": "Lucky Socks",       "desc": "+2% win chance.",                 "base_cost": 800,  "growth": 1.6,  "effect": "win_bonus",  "value": 0.02, "max": 10 },
-		{ "id": "cleats",   "name": "Speed Cleats",      "desc": "Matches finish 7% faster.",       "base_cost": 3000, "growth": 1.9,  "effect": "speed",      "value": 0.07, "max": 10 }
+		{ "id": "gloves",   "name": "Grip Servos",       "desc": "+1 bit/sec while practicing on its own.",  "base_cost": 12,   "growth": 1.2 , "unlock_skill": 0, "effect": "reps_flat",  "value": 1 },
+		{ "id": "machine",  "name": "Pitching Machine",  "desc": "+25% baseball bits.",                    "base_cost": 150,  "growth": 1.18, "unlock_skill": 2, "effect": "reps_mult",  "value": 0.25 },
+		{ "id": "jersey",   "name": "LED Jersey Panel",  "desc": "+20% fans per win.",              "base_cost": 400,  "growth": 1.2,  "unlock_skill": 5, "effect": "fans_mult",  "value": 0.2 },
+		{ "id": "hotdog",   "name": "Hot Dog Cannon",    "desc": "+25% baseball income.",           "base_cost": 1500, "growth": 1.22, "unlock_skill": 8, "effect": "money_mult", "value": 0.25 },
+		{ "id": "socks",    "name": "Lucky Bolt",        "desc": "+2% win chance.",                 "base_cost": 800,  "growth": 1.6,  "unlock_skill": 12, "effect": "win_bonus",  "value": 0.02, "max": 10 },
+		{ "id": "cleats",   "name": "Turbo Treads",      "desc": "Matches finish 7% faster.",       "base_cost": 3000, "growth": 1.9,  "unlock_skill": 18, "effect": "speed",      "value": 0.07, "max": 10 }
 	],
 	"golf": [
-		{ "id": "tees",     "name": "Bag of Tees",       "desc": "+1 putt/sec while practicing.",   "base_cost": 12,   "growth": 1.2 , "effect": "reps_flat",  "value": 1 },
-		{ "id": "putter",   "name": "Weighted Putter",   "desc": "+25% putts.",                     "base_cost": 150,  "growth": 1.18, "effect": "reps_mult",  "value": 0.25 },
-		{ "id": "visor",    "name": "Sponsored Visor",   "desc": "+20% fans per win.",              "base_cost": 400,  "growth": 1.2,  "effect": "fans_mult",  "value": 0.2 },
-		{ "id": "clubhouse","name": "Lemonade Clubhouse","desc": "+25% golf income.",               "base_cost": 1500, "growth": 1.22, "effect": "money_mult", "value": 0.25 },
-		{ "id": "glove",    "name": "Lucky Glove",       "desc": "+2% win chance.",                 "base_cost": 800,  "growth": 1.6,  "effect": "win_bonus",  "value": 0.02, "max": 10 },
-		{ "id": "cart",     "name": "Golf Cart",         "desc": "Matches finish 7% faster.",       "base_cost": 3000, "growth": 1.9,  "effect": "speed",      "value": 0.07, "max": 10 }
+		{ "id": "tees",     "name": "Auto-Tee Dispenser","desc": "+1 bit/sec while practicing on its own.",   "base_cost": 12,   "growth": 1.2 , "unlock_skill": 0, "effect": "reps_flat",  "value": 1 },
+		{ "id": "putter",   "name": "Laser Rangefinder", "desc": "+25% golf bits.",                     "base_cost": 150,  "growth": 1.18, "unlock_skill": 2, "effect": "reps_mult",  "value": 0.25 },
+		{ "id": "visor",    "name": "Sponsor Decals",    "desc": "+20% fans per win.",              "base_cost": 400,  "growth": 1.2,  "unlock_skill": 5, "effect": "fans_mult",  "value": 0.2 },
+		{ "id": "clubhouse","name": "Lemonade Clubhouse","desc": "+25% golf income.",               "base_cost": 1500, "growth": 1.22, "unlock_skill": 8, "effect": "money_mult", "value": 0.25 },
+		{ "id": "glove",    "name": "Wind Sensor",       "desc": "+2% win chance.",                 "base_cost": 800,  "growth": 1.6,  "unlock_skill": 12, "effect": "win_bonus",  "value": 0.02, "max": 10 },
+		{ "id": "cart",     "name": "Hover Caddy",       "desc": "Matches finish 7% faster.",       "base_cost": 3000, "growth": 1.9,  "unlock_skill": 18, "effect": "speed",      "value": 0.07, "max": 10 }
 	],
 	"curling": [
-		{ "id": "broom",    "name": "Carbon Broom",      "desc": "+1 sweep/sec while practicing.",  "base_cost": 12,   "growth": 1.2 , "effect": "reps_flat",  "value": 1 },
-		{ "id": "stone",    "name": "Granite Stone",     "desc": "+25% sweeps.",                    "base_cost": 150,  "growth": 1.18, "effect": "reps_mult",  "value": 0.25 },
-		{ "id": "pants",    "name": "Loud Curling Pants","desc": "+20% fans per win.",              "base_cost": 400,  "growth": 1.2,  "effect": "fans_mult",  "value": 0.2 },
-		{ "id": "cocoa",    "name": "Hot Cocoa Bar",     "desc": "+25% curling income.",            "base_cost": 1500, "growth": 1.22, "effect": "money_mult", "value": 0.25 },
-		{ "id": "slider",   "name": "Teflon Slider",     "desc": "+2% win chance.",                 "base_cost": 800,  "growth": 1.6,  "effect": "win_bonus",  "value": 0.02, "max": 10 },
-		{ "id": "zamboni",  "name": "Used Zamboni",      "desc": "Matches finish 7% faster.",       "base_cost": 3000, "growth": 1.9,  "effect": "speed",      "value": 0.07, "max": 10 }
+		{ "id": "broom",    "name": "Sweeper Arms",      "desc": "+1 bit/sec while practicing on its own.",  "base_cost": 12,   "growth": 1.2 , "unlock_skill": 0, "effect": "reps_flat",  "value": 1 },
+		{ "id": "stone",    "name": "Ice-Mapping Lidar", "desc": "+25% curling bits.",                    "base_cost": 150,  "growth": 1.18, "unlock_skill": 2, "effect": "reps_mult",  "value": 0.25 },
+		{ "id": "pants",    "name": "Loud Paint Job",    "desc": "+20% fans per win.",              "base_cost": 400,  "growth": 1.2,  "unlock_skill": 5, "effect": "fans_mult",  "value": 0.2 },
+		{ "id": "cocoa",    "name": "Hot Cocoa Bar",     "desc": "+25% curling income.",            "base_cost": 1500, "growth": 1.22, "unlock_skill": 8, "effect": "money_mult", "value": 0.25 },
+		{ "id": "slider",   "name": "Teflon Wheels",     "desc": "+2% win chance.",                 "base_cost": 800,  "growth": 1.6,  "unlock_skill": 12, "effect": "win_bonus",  "value": 0.02, "max": 10 },
+		{ "id": "zamboni",  "name": "Used Zamboni",      "desc": "Matches finish 7% faster.",       "base_cost": 3000, "growth": 1.9,  "unlock_skill": 18, "effect": "speed",      "value": 0.07, "max": 10 }
 	]
 }

@@ -13,6 +13,7 @@ var tree_nodes: Array = []
 var tree_node_by_id: Dictionary = {}
 var tree_links: Dictionary = {}     # node id -> Array of linked ids (undirected)
 var achievements: Array = []
+var milestones: Array = []        # the unlock path, in order (data/milestones.json)
 var ticker: Array = []
 
 
@@ -28,6 +29,7 @@ func _init() -> void:
 		upgrade_by_id[u.id] = u
 	_load_tree()
 	achievements = _load("res://data/achievements.json")
+	milestones = _load("res://data/milestones.json")
 	ticker = _load("res://data/ticker.json")
 
 

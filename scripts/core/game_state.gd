@@ -10,24 +10,25 @@ signal achievement_unlocked(ach: Dictionary)
 signal retired(sport_id: String, points: int, branch: String)
 signal tree_changed
 signal climbed(sport_id: String, venue: int)
+signal milestone_reached(m: Dictionary)
 
-const SAVE_VERSION := 2
+const SAVE_VERSION := 5
 const WORLD_POPULATION := 8.0e9
 
 # --- Balance knobs (see docs/balance.md) -----------------------------------
-const STARTING_MONEY := 25.0
+const STARTING_MONEY := 0.0
 const SPEND_RATE := 0.005           # share of a fan's spend value paid per second
 const DIEHARD_SPEND := 3.0          # diehards spend this many times a casual fan
 const DIEHARD_RATIO := 0.08         # diehards won per casual fan won
 const LOSS_FAN_RATIO := 0.15        # a loss still earns this share of a win's fans
-const SKILL_BASE := 20.0            # reps for level L = SKILL_BASE * (SKILL_GROWTH^L - 1)
+const SKILL_BASE := 60.0            # reps for level L = SKILL_BASE * (SKILL_GROWTH^L - 1)
 const SKILL_GROWTH := 1.15
 const BASE_MATCH_TIME := 5.0        # seconds per match
 const BASE_REPS_PER_SEC := 1.0      # per practice slot
 const SKILL_FAN_BONUS := 0.01       # +1% fans per win per skill level
 const WIN_PER_SKILL := 0.03         # win chance per skill level above venue difficulty
-const MANUAL_REPS := 4.0            # reps for a "good" manual practice action
-const PICKUP_REPS := 6.0            # reps for collecting a loose ball
+const MANUAL_XP := 1.0              # data bits for one hands-on practice action at quality 1
+const WIN_PURSE := 1.0              # prize money per win = fans per win * spend * this
 const RETIRE_MIN_VENUE := 3         # must reach College to retire
 const HOF_DIVISOR := 50.0           # lifetime Legacy from fans = floor(cbrt(lifetime fans / divisor))
 const LEGACY_PER_VENUE := 3         # one-time +3 per venue higher than you've ever retired from
@@ -40,6 +41,15 @@ const FAME_MULT_PER_DECADE := 0.1   # fans x(1 + 0.1 * log10(unique fans))
 const CELEBRITY_BUMP := 0.02        # new sport starts with 2% of your unique fans
 const BASE_OFFLINE_HOURS := 8.0
 const OFFLINE_GUARD_DAYS := 30.0    # absences longer than this earn nothing (clock tamper guard)
+const VISION_TIMING_PER_LEVEL := 0.01   # each Vision level widens the batting timing window 1%...
+const VISION_TIMING_MAX := 0.3          # ...up to +30%
+
+## Robot abilities trained in the lab minigames. Each has a skill level like a
+## sport (bits learned), but no fans, venues or parts. "feature" gates it.
+const ABILITIES := [
+	{"id": "walking", "name": "Mobility", "feature": ""},
+	{"id": "vision", "name": "Vision", "feature": "vision"},
+]
 
 var defs: GameDefs
 var rng := RandomNumberGenerator.new()
@@ -47,7 +57,15 @@ var rng := RandomNumberGenerator.new()
 var money := STARTING_MONEY
 var lifetime_money := 0.0
 var legacy_points := 0
-var slot_assign: Array = [""]
+# Data bits: what the robot learns. Every bit earned in a sport also counts
+# toward that sport's skill (sports[sid].reps, never spent); the global
+# "data" pool is spendable on Software upgrades.
+var data := 0.0
+var data_lifetime := 0.0
+var features: Dictionary = {}       # unlocked UI/game features (see data/milestones.json)
+var milestone := 0                  # index of the next milestone to reach
+var slot_assign: Array = []          # one entry per practice slot owned (none at the start)
+var systems: Dictionary = {}        # ability id -> bits learned (its skill), see ABILITIES
 var sports: Dictionary = {}
 var upgrades: Dictionary = {}
 var tree: Dictionary = {"rookie": true}   # owned Legacy Tree node ids
@@ -64,15 +82,17 @@ func _init(game_defs: GameDefs) -> void:
 	stats = _new_stats()
 	for s in defs.sports:
 		sports[s.id] = _new_sport_progress()
+	for a in ABILITIES:
+		systems[a.id] = 0.0
 	var first: Dictionary = defs.sports[0]
 	sports[first.id].unlocked = true
-	slot_assign[0] = first.id
 	branches[first.id] = true   # your first sport's branch starts open
 
 
 static func _new_stats() -> Dictionary:
-	return {"wins": 0.0, "matches": 0.0, "hits": 0, "perfect_hits": 0, "pickups": 0,
-		"scouts": 0, "retirements": 0, "play_time": 0.0}
+	return {"wins": 0.0, "matches": 0.0, "hits": 0, "perfect_hits": 0,
+		"scouts": 0, "retirements": 0, "play_time": 0.0, "pets": 0,
+		"walk_finishes": 0, "falls": 0, "locks": 0}
 
 
 static func _new_sport_progress() -> Dictionary:
@@ -80,7 +100,7 @@ static func _new_sport_progress() -> Dictionary:
 		"unlocked": false, "reps": 0.0, "venue": 1, "best_venue": 1,
 		"casual": 0.0, "diehard": 0.0, "diehard_spend": 1.0,
 		"equipment": {}, "legacy_earned": 0, "legacy_from_fans": 0, "best_retire_venue": 0,
-		"lifetime_fans": 0.0,
+		"lifetime_fans": 0.0, "swings": 0, "playing": false,
 		"times_retired": 0, "career_fans": 0.0, "match_timer": 0.0, "results": "",
 	}
 
@@ -99,15 +119,67 @@ static func level_for_reps(reps: float) -> int:
 	return int(floor(log(reps / SKILL_BASE + 1.0) / log(SKILL_GROWTH) + 1e-9))
 
 
+## Add learned data bits to a sport or ability: raises its skill and the
+## spendable pool.
+func add_bits(sid: String, amount: float) -> void:
+	if sports.has(sid):
+		sports[sid].reps += amount
+	else:
+		systems[sid] = float(systems.get(sid, 0.0)) + amount
+	data += amount
+	data_lifetime += amount
+
+
+## Bits learned in a track (a sport or an ability).
+func track_reps(id: String) -> float:
+	return float(sports[id].reps) if sports.has(id) else float(systems.get(id, 0.0))
+
+
+func track_name(id: String) -> String:
+	if sports.has(id):
+		return defs.sport_by_id[id].name
+	for a in ABILITIES:
+		if a.id == id:
+			return a.name
+	return id
+
+
+## Can this track be trained right now? Abilities follow their feature;
+## baseball needs the Batting Cage; other sports need buying.
+func track_open(id: String) -> bool:
+	for a in ABILITIES:
+		if a.id == id:
+			return a.feature == "" or has(a.feature)
+	if not sports.has(id) or not sports[id].unlocked:
+		return false
+	return id != "baseball" or has("batting")
+
+
+## Every track you can train, abilities first (for cores and the Practice tab).
+func tracks() -> Array:
+	var out := []
+	for a in ABILITIES:
+		if track_open(a.id):
+			out.append(a.id)
+	for s in defs.sports:
+		if track_open(s.id):
+			out.append(s.id)
+	return out
+
+
+func has(feature: String) -> bool:
+	return features.has(feature)
+
+
 func skill(sid: String) -> int:
-	return level_for_reps(sports[sid].reps)
+	return level_for_reps(track_reps(sid))
 
 
 func skill_progress(sid: String) -> float:
 	var lvl := skill(sid)
 	var lo := reps_for_level(lvl)
 	var hi := reps_for_level(lvl + 1)
-	return clampf((sports[sid].reps - lo) / (hi - lo), 0.0, 1.0)
+	return clampf((track_reps(sid) - lo) / (hi - lo), 0.0, 1.0)
 
 
 # ===========================================================================
@@ -115,6 +187,8 @@ func skill_progress(sid: String) -> float:
 # ===========================================================================
 
 func _equip_sum(sid: String, effect: String) -> float:
+	if not sports.has(sid):
+		return 0.0   # abilities have no parts
 	var total := 0.0
 	var owned: Dictionary = sports[sid].equipment
 	for item in defs.equipment.get(sid, []):
@@ -124,6 +198,8 @@ func _equip_sum(sid: String, effect: String) -> float:
 
 
 func _equip_levels(sid: String, effect: String) -> int:
+	if not sports.has(sid):
+		return 0
 	var total := 0
 	var owned: Dictionary = sports[sid].equipment
 	for item in defs.equipment.get(sid, []):
@@ -235,6 +311,11 @@ func fans_per_win(sid: String) -> float:
 		* fans_mult(sid) * (1.0 + SKILL_FAN_BONUS * skill(sid))
 
 
+## Prize money for one win: the crowd chips in.
+func win_purse(sid: String) -> float:
+	return fans_per_win(sid) * float(defs.sport_by_id[sid].spend) * WIN_PURSE * money_mult(sid)
+
+
 func income(sid: String) -> float:
 	var sp: Dictionary = sports[sid]
 	if not sp.unlocked:
@@ -274,6 +355,9 @@ func popularity() -> float:
 func _apply_results(sid: String, wins: float, losses: float) -> float:
 	var sp: Dictionary = sports[sid]
 	var gained := fans_per_win(sid) * (wins + losses * LOSS_FAN_RATIO)
+	var purse := wins * win_purse(sid)
+	money += purse
+	lifetime_money += purse
 	var ccap := casual_cap(sid)
 	var dcap := diehard_cap(sid)
 	var casual_gain := gained * maxf(0.0, 1.0 - sp.casual / ccap)
@@ -302,15 +386,19 @@ func tick(dt: float, offline: bool = false) -> void:
 			buffs.erase(kind)
 
 	for sid in slot_assign:
-		if sid != "" and sports[sid].unlocked:
-			sports[sid].reps += reps_rate(sid) * dt
+		if sid != "" and track_open(sid):
+			add_bits(sid, reps_rate(sid) * dt)
 
 	for sid in sports:
 		var sp: Dictionary = sports[sid]
 		if not sp.unlocked:
 			continue
 		var mt := match_time(sid)
+		if not has_league() and not sp.playing:
+			continue
 		if offline:
+			if not has_league():
+				continue
 			var n := dt / mt
 			var w := n * win_chance(sid)
 			_apply_results(sid, w, n - w)
@@ -322,6 +410,10 @@ func tick(dt: float, offline: bool = false) -> void:
 				var fans := _apply_results(sid, 1.0 if won else 0.0, 0.0 if won else 1.0)
 				sp.results = (sp.results + ("W" if won else "L")).right(10)
 				match_played.emit(sid, won, fans)
+				if not has_league():
+					sp.playing = false
+					sp.match_timer = 0.0
+					break
 
 	var inc := total_income() * dt
 	money += inc
@@ -335,12 +427,13 @@ func tick(dt: float, offline: bool = false) -> void:
 
 ## Simulate time away. Returns a summary for the "while you were away" popup.
 func simulate_offline(seconds: float) -> Dictionary:
-	var summary := {"seconds": 0.0, "money": 0.0, "fans": 0.0, "capped": false}
+	var summary := {"seconds": 0.0, "money": 0.0, "fans": 0.0, "bits": 0.0, "capped": false}
 	if seconds < 10.0 or seconds > OFFLINE_GUARD_DAYS * 86400.0:
 		return summary
 	var capped := minf(seconds, offline_cap_seconds())
 	var money_before := money
 	var fans_before := unique_fans()
+	var bits_before := data_lifetime
 	var steps := clampi(int(capped / 5.0), 1, 2000)
 	var dt := capped / steps
 	for i in steps:
@@ -348,6 +441,7 @@ func simulate_offline(seconds: float) -> Dictionary:
 	summary.seconds = capped
 	summary.money = money - money_before
 	summary.fans = unique_fans() - fans_before
+	summary.bits = data_lifetime - bits_before
 	summary.capped = seconds > capped
 	return summary
 
@@ -361,7 +455,23 @@ func offline_cap_seconds() -> float:
 # ===========================================================================
 
 func slots_owned() -> int:
-	return 1 + int(upgrades.get("practice_slot", 0))
+	return int(upgrades.get("practice_slot", 0))
+
+
+## Matches play themselves once you join a league (a Shop upgrade).
+## Before that you start every game by hand.
+func has_league() -> bool:
+	return int(upgrades.get("league", 0)) > 0
+
+
+## Start one hands-on match. Returns false if one is already running.
+func start_match(sid: String) -> bool:
+	var sp: Dictionary = sports[sid]
+	if not sp.unlocked or sp.playing or has_league() or not has("games"):
+		return false
+	sp.playing = true
+	sp.match_timer = 0.0
+	return true
 
 
 func assign_slot(index: int, sid: String) -> void:
@@ -374,12 +484,28 @@ func assign_slot(index: int, sid: String) -> void:
 	slot_assign[index] = sid
 
 
+## Switch a processor core on or off for a track. Returns "on", "off", or
+## "busy" when every core is already working on something else.
+func toggle_core(id: String) -> String:
+	var idx := slot_assign.find(id)
+	if idx != -1:
+		slot_assign[idx] = ""
+		return "off"
+	if not slot_assign.has(""):
+		return "busy"
+	practice_sport(id)
+	return "on"
+
+
 ## Put a sport into practice: use a free slot, else replace slot 0.
-func practice_sport(sid: String) -> void:
+func practice_sport(sid: String) -> bool:
 	if slot_assign.has(sid):
-		return
+		return true
+	if slot_assign.is_empty():
+		return false
 	var free := slot_assign.find("")
 	assign_slot(free if free != -1 else 0, sid)
+	return true
 
 
 func unlock_cost(sid: String) -> float:
@@ -389,7 +515,7 @@ func unlock_cost(sid: String) -> float:
 func unlock_sport(sid: String) -> bool:
 	var sp: Dictionary = sports[sid]
 	var cost := unlock_cost(sid)
-	if sp.unlocked or money < cost:
+	if sp.unlocked or money < cost or not has("new_sports"):
 		return false
 	money -= cost
 	_grant_sport(sid)
@@ -430,7 +556,7 @@ func venue_skill_req(sid: String) -> int:
 
 func can_climb(sid: String) -> bool:
 	var sp: Dictionary = sports[sid]
-	return sp.unlocked and sp.venue < defs.max_venue() \
+	return sp.unlocked and has("venues") and sp.venue < defs.max_venue() \
 		and skill(sid) >= venue_skill_req(sid) and money >= venue_cost(sid)
 
 
@@ -448,11 +574,13 @@ func climb(sid: String) -> bool:
 
 
 ## How many levels of an item can be bought and their total cost.
-## count: 1, 10, or -1 for as many as affordable.
-static func bulk(item: Dictionary, level: int, scale: float, count: int, budget: float) -> Dictionary:
+## count: 1, 5, 10, 100, or -1 for as many as affordable. max_lvl: the
+## item's current cap (see item_cap); -1 uses the data file's max.
+static func bulk(item: Dictionary, level: int, scale: float, count: int, budget: float, max_lvl: int = -1) -> Dictionary:
 	var n := 0
 	var total := 0.0
-	var max_lvl := GameDefs.item_max(item)
+	if max_lvl < 0:
+		max_lvl = GameDefs.item_max(item)
 	var want := count if count > 0 else 100000
 	while n < want and level + n < max_lvl:
 		var c := GameDefs.item_cost(item, level + n, scale)
@@ -472,11 +600,64 @@ func _find(list: Array, id: String) -> Dictionary:
 	return {}
 
 
+# --- Level caps ------------------------------------------------------------
+# Every item has a hard cap: its data file "max" (none = unlimited) plus
+# raises from achievements ("raises" in achievements.json) and from Shop
+# upgrades with effect "max_up". Gear is also capped by skill in its sport:
+# it unlocks at "unlock_skill" and can't go more than (skill - unlock_skill + 1)
+# levels, so money from one sport can't buy another sport's power outright.
+
+## Extra levels unlocked for an item (matched by item id or by its effect).
+func max_bonus(item: Dictionary) -> int:
+	var total := 0
+	for a in defs.achievements:
+		var r: Dictionary = a.get("raises", {})
+		if achievements.has(a.id) and (r.get("target", "") == item.id or r.get("target", "") == item.effect):
+			total += int(r.by)
+	for u in defs.upgrades:
+		if u.effect == "max_up" and u.get("target", "") == item.id:
+			total += int(u.value) * int(upgrades.get(u.id, 0))
+	return total
+
+
+func item_hard_max(item: Dictionary) -> int:
+	var base := GameDefs.item_max(item)
+	if base >= 1000000:
+		return base
+	return base + max_bonus(item)
+
+
+## Gear levels your skill in the sport allows (0 = not unlocked yet).
+func gear_skill_cap(sid: String, item: Dictionary) -> int:
+	return maxi(0, skill(sid) - int(item.get("unlock_skill", 0)) + 1)
+
+
+## The level an item can be bought up to right now.
+func item_cap(item: Dictionary, sid: String = "") -> int:
+	var cap := item_hard_max(item)
+	if sid != "":
+		cap = mini(cap, gear_skill_cap(sid, item))
+	return cap
+
+
+## How to raise an item's hard cap, for the Shop ("" if nothing can).
+func cap_hint(item: Dictionary) -> String:
+	var ways := []
+	for u in defs.upgrades:
+		if u.effect == "max_up" and u.get("target", "") == item.id and int(upgrades.get(u.id, 0)) < GameDefs.item_max(u):
+			ways.append("buy %s" % u.name)
+	for a in defs.achievements:
+		var r: Dictionary = a.get("raises", {})
+		if not achievements.has(a.id) and (r.get("target", "") == item.id or r.get("target", "") == item.effect):
+			ways.append("earn the %s achievement (+%d)" % [a.name, int(r.by)])
+	return " or ".join(ways)
+
+
 func buy_equipment(sid: String, item_id: String, count: int = 1) -> bool:
 	var item := _find(defs.equipment.get(sid, []), item_id)
 	var owned: Dictionary = sports[sid].equipment
 	var lvl := int(owned.get(item_id, 0))
-	var b := bulk(item, lvl, float(defs.sport_by_id[sid].cost_scale), count, money)
+	var b := bulk(item, lvl, float(defs.sport_by_id[sid].cost_scale), count, money, item_cap(item, sid))
 	if b.n == 0 or b.cost > money:
 		return false
 	money -= b.cost
@@ -484,17 +665,63 @@ func buy_equipment(sid: String, item_id: String, count: int = 1) -> bool:
 	return true
 
 
+## Software upgrades cost data bits; everything else costs money.
+static func uses_data(item: Dictionary) -> bool:
+	return item.get("currency", "") == "data"
+
+
+func wallet(item: Dictionary) -> float:
+	return data if uses_data(item) else money
+
+
+## An upgrade shows in the Shop (and can be bought) once its "needs" are met:
+## {"feature": id} or {"upgrade": id, "level": n}. Software needs the Shop.
+func upgrade_visible(item: Dictionary) -> bool:
+	var needs: Dictionary = item.get("needs", {})
+	if needs.has("feature") and not has(needs.feature):
+		return false
+	if needs.has("upgrade") and int(upgrades.get(needs.upgrade, 0)) < int(needs.get("level", 1)):
+		return false
+	return has("shop")
+
+
 func buy_upgrade(id: String, count: int = 1) -> bool:
 	var item: Dictionary = defs.upgrade_by_id[id]
-	var lvl := int(upgrades.get(id, 0))
-	var b := bulk(item, lvl, 1.0, count, money)
-	if b.n == 0 or b.cost > money:
+	if not upgrade_visible(item):
 		return false
-	money -= b.cost
+	var lvl := int(upgrades.get(id, 0))
+	var b := bulk(item, lvl, 1.0, count, wallet(item), item_cap(item))
+	if b.n == 0 or b.cost > wallet(item):
+		return false
+	if uses_data(item):
+		data -= b.cost
+	else:
+		money -= b.cost
 	upgrades[id] = lvl + b.n
 	while slot_assign.size() < slots_owned():
 		slot_assign.append("")
+	_fill_slots()
 	return true
+
+
+## Put idle processor cores to work on tracks that aren't practicing yet.
+func _fill_slots() -> void:
+	for id in tracks():
+		if not slot_assign.has(""):
+			return
+		if not slot_assign.has(id):
+			slot_assign[slot_assign.find("")] = id
+
+
+## Timing window multiplier for the batting cage: Swing Model, plus a little
+## from Vision (a robot that tracks the ball better swings better).
+func timing_mult() -> float:
+	return 1.0 + _upgrade_sum("timing") + minf(VISION_TIMING_MAX, VISION_TIMING_PER_LEVEL * skill("vision"))
+
+
+## Total level of an upgrade effect (for the minigames: gyro, stride ...).
+func upgrade_level(effect: String) -> float:
+	return _upgrade_sum(effect)
 
 
 # ===========================================================================
@@ -534,7 +761,7 @@ func buy_node(id: String) -> bool:
 	var n: Dictionary = defs.tree_node_by_id[id]
 	legacy_points -= int(n.cost)
 	tree[id] = true
-	notify.emit("Legacy Tree: %s" % n.name, "gold")
+	notify.emit("Firmware Tree: %s" % n.name, "gold")
 	tree_changed.emit()
 	return true
 
@@ -553,59 +780,58 @@ func open_branch(sid: String) -> void:
 	if branches.has(sid) or not sports.has(sid):
 		return
 	branches[sid] = true
-	notify.emit("You now specialize in %s. Its Legacy Tree branch is open." % defs.sport_by_id[sid].name, "gold")
+	notify.emit("New firmware focus: %s. Its Firmware Tree branch is open." % defs.sport_by_id[sid].name, "gold")
 	_grant_sport(sid)
 	tree_changed.emit()
 
 
-## Hands-on practice. quality: 0 miss, 1 good, 3 perfect.
+## One hands-on minigame action (a swing, a step, a lock-on). Quality scales
+## the bits it gives (e.g. 0.2 whiff .. 4 perfect).
 func manual_practice(sid: String, quality: float) -> float:
-	var gained := MANUAL_REPS * quality * reps_mult(sid)
-	sports[sid].reps += gained
+	var gained := MANUAL_XP * quality * reps_mult(sid) * (1.0 + _upgrade_sum("manual_mult"))
+	add_bits(sid, gained)
+	if sports.has(sid):
+		sports[sid].swings = int(sports[sid].get("swings", 0)) + 1
 	return gained
 
 
-func collect_pickup(sid: String) -> Dictionary:
-	var reps := PICKUP_REPS * reps_mult(sid)
-	var cash := maxf(1.0, total_income() * 1.0)
-	sports[sid].reps += reps
-	money += cash
-	lifetime_money += cash
-	stats.pickups += 1
-	return {"reps": reps, "money": cash}
-
-
-## Talent scout random event (our golden cookie). Returns a description.
-func claim_scout() -> String:
-	stats.scouts += 1
+## Talent scout letter (our golden cookie): arrives in the mailbox now and
+## then and expires if ignored. The offer is rolled when the letter arrives,
+## so the letter can say exactly what you get: {kind, offer}.
+func roll_scout() -> Dictionary:
 	var roll := rng.randf()
-	var text := ""
 	if roll < 0.4:
 		var lump := maxf(100.0, total_income() * 120.0)
-		money += lump
-		lifetime_money += lump
-		text = "Sponsor deal! +$%s" % Num.fmt(lump)
+		return {"kind": "money", "amount": lump, "offer": "Sponsor deal: +%s right now" % Num.money(lump)}
 	elif roll < 0.75:
-		buffs["fans"] = {"mult": 5.0, "time": 45.0}
-		text = "Viral highlight! x5 fans for 45s"
-	else:
-		buffs["reps"] = {"mult": 4.0, "time": 45.0}
-		text = "Pro coaching tip! x4 reps for 45s"
+		return {"kind": "fans", "offer": "Viral highlight: x5 fans from wins for 45 seconds"}
+	return {"kind": "reps", "offer": "Firmware hotfix: x4 data bits for 45 seconds"}
+
+
+## Accept a scout's offer (from roll_scout). Returns the toast text.
+func claim_scout(offer: Dictionary) -> String:
+	stats.scouts += 1
+	match String(offer.get("kind", "")):
+		"money":
+			money += float(offer.amount)
+			lifetime_money += float(offer.amount)
+		"fans":
+			buffs["fans"] = {"mult": 5.0, "time": 45.0}
+		_:
+			buffs["reps"] = {"mult": 4.0, "time": 45.0}
+	var text := String(offer.get("offer", "Offer accepted"))
 	notify.emit(text, "gold")
 	check_achievements()
 	return text
 
 
-func auto_collect() -> bool:
-	return int(upgrades.get("retriever", 0)) > 0
-
-
 # ===========================================================================
-# Retirement (prestige)
+# Firmware upgrades (prestige). Internally still called "retire" so saves,
+# stats and achievements keep working; the player only sees "firmware".
 # ===========================================================================
 
 func can_retire(sid: String) -> bool:
-	return sports[sid].unlocked and sports[sid].venue >= RETIRE_MIN_VENUE
+	return sports[sid].unlocked and has("firmware") and sports[sid].venue >= RETIRE_MIN_VENUE
 
 
 ## Legacy points for retiring now. Cookie Clicker style: your total from
@@ -644,10 +870,11 @@ func retire(sid: String, branch: String = "") -> bool:
 	sp.venue = 1 + int(_hof_sum(sid, "head_start"))
 	sp.career_fans = 0.0
 	sp.match_timer = 0.0
+	sp.playing = false
 	sp.results = ""
 	sp.times_retired += 1
 	stats.retirements += 1
-	notify.emit("You retired from %s. +%d Legacy points." % [defs.sport_by_id[sid].name, points], "gold")
+	notify.emit("%s firmware upgraded to v%d.0. +%d Firmware points." % [defs.sport_by_id[sid].name, sp.times_retired + 1, points], "gold")
 	if branch != "" and locked_branches().has(branch):
 		open_branch(branch)
 	retired.emit(sid, points, branch)
@@ -666,10 +893,20 @@ func achievement_value(a: Dictionary) -> float:
 		"unique_fans": return unique_fans()
 		"hits": return stats.hits
 		"perfect_hits": return stats.perfect_hits
-		"pickups": return stats.pickups
 		"scouts": return stats.scouts
+		"pets": return stats.get("pets", 0)
 		"retirements": return stats.retirements
 		"venue": return sports[a.sport].best_venue
+		"venue_any":
+			var best := 0
+			for sid in sports:
+				best = maxi(best, int(sports[sid].best_venue))
+			return best
+		"data_lifetime": return data_lifetime
+		"skill": return skill(a.sport)
+		_:
+			if stats.has(String(a.type)):
+				return float(stats[String(a.type)])
 		"sports_unlocked":
 			var n := 0
 			for sid in sports:
@@ -679,14 +916,38 @@ func achievement_value(a: Dictionary) -> float:
 	return 0.0
 
 
+## The next milestone on the unlock path, or {} when everything is open.
+func next_milestone() -> Dictionary:
+	return defs.milestones[milestone] if milestone < defs.milestones.size() else {}
+
+
+func check_milestones() -> void:
+	while milestone < defs.milestones.size():
+		var m: Dictionary = defs.milestones[milestone]
+		if achievement_value(m) < float(m.target):
+			return
+		milestone += 1
+		for f in m.unlocks:
+			features[f] = true
+		milestone_reached.emit(m)
+		notify.emit(m.toast, "gold")
+
+
 func check_achievements() -> void:
+	check_milestones()
 	for a in defs.achievements:
 		if achievements.has(a.id):
 			continue
 		if achievement_value(a) >= float(a.target):
 			achievements[a.id] = true
 			achievement_unlocked.emit(a)
-			notify.emit("Achievement: %s (+%d%% income)" % [a.name, int(HYPE_PER_ACHIEVEMENT * 100)], "gold")
+			if has("money"):
+				notify.emit("Achievement: %s (+%d%% income)" % [a.name, int(HYPE_PER_ACHIEVEMENT * 100)], "gold")
+			else:
+				notify.emit("Achievement: %s" % a.name, "gold")
+			var r: Dictionary = a.get("raises", {})
+			if not r.is_empty():
+				notify.emit("Level cap raised: %s +%d" % [r.get("label", r.target), int(r.by)], "gold")
 
 
 # ===========================================================================
@@ -697,7 +958,9 @@ func to_dict() -> Dictionary:
 	return {
 		"version": SAVE_VERSION, "saved_at": Time.get_unix_time_from_system(),
 		"money": money, "lifetime_money": lifetime_money, "legacy_points": legacy_points,
+		"data": data, "data_lifetime": data_lifetime, "features": features, "milestone": milestone,
 		"slot_assign": slot_assign, "sports": sports, "upgrades": upgrades,
+		"systems": systems,
 		"tree": tree, "branches": branches,
 		"achievements": achievements, "buffs": buffs, "stats": stats,
 	}
@@ -710,6 +973,25 @@ func from_dict(d: Dictionary) -> void:
 	lifetime_money = float(d.get("lifetime_money", 0.0))
 	legacy_points = int(d.get("legacy_points", 0))
 	upgrades = _int_values(d.get("upgrades", {}))
+	if int(d.get("version", 0)) < 3:
+		# v2 saves had a free practice slot and automatic matches from the start.
+		upgrades["practice_slot"] = int(upgrades.get("practice_slot", 0)) + 1
+		upgrades["league"] = 1
+	data = float(d.get("data", 0.0))
+	data_lifetime = float(d.get("data_lifetime", 0.0))
+	milestone = int(d.get("milestone", 0))
+	features = {}
+	for f in d.get("features", {}):
+		features[f] = true
+	if int(d.get("version", 0)) < 4:
+		# Saves from before the unlock path already had everything open.
+		milestone = defs.milestones.size()
+		for m in defs.milestones:
+			for f in m.unlocks:
+				features[f] = true
+	var saved_sys: Dictionary = d.get("systems", {})
+	for k in saved_sys:
+		systems[k] = float(saved_sys[k])
 	for id in d.get("tree", {}):
 		if defs.tree_node_by_id.has(id):
 			tree[id] = true
@@ -731,6 +1013,8 @@ func from_dict(d: Dictionary) -> void:
 		sp.best_venue = int(sp.best_venue)
 		sp.legacy_earned = int(sp.legacy_earned)
 		sp.times_retired = int(sp.times_retired)
+		sp.swings = int(sp.get("swings", 0))
+		sp.playing = false
 		sp.equipment = _int_values(sp.equipment)
 	slot_assign = []
 	for sid in d.get("slot_assign", []):
@@ -738,6 +1022,25 @@ func from_dict(d: Dictionary) -> void:
 	while slot_assign.size() < slots_owned():
 		slot_assign.append("")
 	slot_assign.resize(slots_owned())
+	if int(d.get("version", 0)) < 5:
+		# Before the lab: the cage was open from the start, and the dog came with the yard.
+		features["batting"] = true
+		if features.has("shop"):
+			features["vision"] = true
+		if features.has("money"):
+			features["dog"] = true
+	# The next milestone is the first one whose unlocks you don't all have.
+	milestone = 0
+	while milestone < defs.milestones.size():
+		var all_in := true
+		for f in defs.milestones[milestone].unlocks:
+			all_in = all_in and features.has(f)
+		if not all_in:
+			break
+		milestone += 1
+	if int(d.get("version", 0)) < 4:
+		for sid in sports:
+			data_lifetime += float(sports[sid].reps)
 
 
 static func _int_values(src: Dictionary) -> Dictionary:

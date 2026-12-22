@@ -102,7 +102,7 @@ func _click(screen: Vector2) -> void:
 		Sfx.play("tree_node")
 		var col := COL_OWNED
 		Juice.burst(self, get_global_transform() * to_screen(_node_pos(n)), col, 20, 70.0 * zoom)
-		Juice.float_text(self, get_global_transform() * (to_screen(_node_pos(n)) - Vector2(0, 24 * zoom)), "-%d Legacy" % int(n.cost), col)
+		Juice.float_text(self, get_global_transform() * (to_screen(_node_pos(n)) - Vector2(0, 24 * zoom)), "-%d FP" % int(n.cost), col)
 	else:
 		_anim[id] = {"kind": "shake", "t": 0.0}
 		Sfx.play("deny")
@@ -122,8 +122,8 @@ func _set_hover(id: String, screen: Vector2) -> void:
 	var status := ""
 	match state:
 		"owned": status = "[color=#f1c40f]Owned[/color]"
-		"available": status = "[color=#2ecc71]Click to buy: %d Legacy[/color]" % int(n.cost)
-		"reachable": status = "[color=#e67e22]Costs %d Legacy (you have %d)[/color]" % [int(n.cost), st.legacy_points]
+		"available": status = "[color=#2ecc71]Click to buy: %d Firmware points[/color]" % int(n.cost)
+		"reachable": status = "[color=#e67e22]Costs %d Firmware points (you have %d)[/color]" % [int(n.cost), st.legacy_points]
 		"locked":
 			if not st.node_branch_open(n):
 				var names := []
@@ -131,7 +131,7 @@ func _set_hover(id: String, screen: Vector2) -> void:
 				for b in need:
 					if not st.branches.has(b):
 						names.append(Game.defs.sport_by_id[b].name)
-				status = "[color=#e74c3c]Locked. Retire and choose to specialize in %s to open it.[/color]" % " and ".join(names)
+				status = "[color=#e74c3c]Locked. Upgrade a sport's firmware and pick %s as its focus to open it.[/color]" % " and ".join(names)
 			else:
 				status = "[color=#95a5a6]Buy a connected node first.[/color]"
 	var kind := "KEYSTONE  ·  " if n.kind == "keystone" else ""
