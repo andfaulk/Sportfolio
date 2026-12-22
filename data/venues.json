@@ -1,0 +1,7 @@
+[
+	{ "level": 1, "name": "Backyard",    "reach": 0.01, "fans_per_win": 5,    "difficulty": 0,  "skill_req": 0,  "cost": 0 },
+	{ "level": 2, "name": "High School", "reach": 0.05, "fans_per_win": 20,   "difficulty": 8,  "skill_req": 12, "cost": 500 },
+	{ "level": 3, "name": "College",     "reach": 0.15, "fans_per_win": 100,  "difficulty": 20, "skill_req": 26, "cost": 50000 },
+	{ "level": 4, "name": "Pro",         "reach": 0.40, "fans_per_win": 450,  "difficulty": 38, "skill_req": 44, "cost": 6e7 },
+	{ "level": 5, "name": "World Stage", "reach": 1.00, "fans_per_win": 2000, "difficulty": 62, "skill_req": 68, "cost": 2e11 }
+]

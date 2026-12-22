@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 16 16" shape-rendering="crispEdges">
+<!-- PLACEHOLDER icon. Replace with final art (see assets/ASSET_LIST.md). -->
+<rect width="16" height="16" fill="#1e2a38"/>
+<circle cx="8" cy="8" r="5" fill="#f4f1e8"/>
+<path d="M4 5 Q8 8 4 11 M12 5 Q8 8 12 11" stroke="#c0392b" stroke-width="1" fill="none"/>
+</svg>

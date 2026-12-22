@@ -1,0 +1,53 @@
+[
+	{
+		"id": "baseball",
+		"name": "Baseball",
+		"tier": 1,
+		"family": "field",
+		"pool": 1e9,
+		"diehard_share": 0.1,
+		"spend": 1,
+		"unlock_cost": 0,
+		"fan_gain": 1.0,
+		"cost_scale": 1,
+		"venue_cost_scale": 1,
+		"color": "#c0392b",
+		"rep_noun": "swings",
+		"manual": "minigame",
+		"blurb": "America's pastime. You have a net, a bucket of balls and a dream."
+	},
+	{
+		"id": "golf",
+		"name": "Golf",
+		"tier": 2,
+		"family": "green",
+		"pool": 3e8,
+		"diehard_share": 0.12,
+		"spend": 5,
+		"unlock_cost": 15000,
+		"fan_gain": 0.5,
+		"cost_scale": 30,
+		"venue_cost_scale": 20,
+		"color": "#27ae60",
+		"rep_noun": "putts",
+		"manual": "click",
+		"blurb": "You dug a hole in the lawn. Mom is not thrilled. The fans are."
+	},
+	{
+		"id": "curling",
+		"name": "Curling",
+		"tier": 5,
+		"family": "ice",
+		"pool": 2e6,
+		"diehard_share": 0.3,
+		"spend": 1000,
+		"unlock_cost": 2.5e6,
+		"fan_gain": 0.05,
+		"cost_scale": 4000,
+		"venue_cost_scale": 2500,
+		"color": "#2980b9",
+		"rep_noun": "sweeps",
+		"manual": "click",
+		"blurb": "A backyard curling sheet. The neighbors have questions. The curling world has money."
+	}
+]

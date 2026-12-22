@@ -1,0 +1,8 @@
+[
+	{ "id": "practice_slot", "name": "Practice Slot",        "desc": "Train one more sport at the same time.",          "costs": [2500, 400000, 6e7],          "effect": "slot" },
+	{ "id": "agent",         "name": "Sports Agent",         "desc": "+10% money from every sport.",                     "base_cost": 1000, "growth": 1.6,  "effect": "money_mult",   "value": 0.10 },
+	{ "id": "social",        "name": "Social Media Manager", "desc": "+10% fans from every win.",                        "base_cost": 2500, "growth": 1.65, "effect": "fans_mult",    "value": 0.10 },
+	{ "id": "trainer",       "name": "Personal Trainer",     "desc": "+15% reps in every sport.",                        "base_cost": 1500, "growth": 1.6,  "effect": "reps_mult",    "value": 0.15 },
+	{ "id": "retriever",     "name": "Ball Retriever Dog",   "desc": "A good boy who fetches loose balls for you.",      "costs": [5000],                       "effect": "auto_collect" },
+	{ "id": "recliner",      "name": "Comfy Recliner",       "desc": "+2 hours of offline earnings (base 8 hours).",     "base_cost": 10000,"growth": 4,    "effect": "offline_cap",  "value": 2, "max": 6 }
+]

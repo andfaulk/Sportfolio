@@ -1,0 +1,11 @@
+# Godot
+.godot/
+*.translation
+export/
+build/
+
+# Local tools (Godot editor binary is downloaded, not committed)
+tools/godot/
+
+# Dev notes captured with F1 (screenshots + JSON)
+.devnotes/
